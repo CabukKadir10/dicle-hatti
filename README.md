@@ -1,6 +1,8 @@
 # Dicle Hattı
 
 Karacadağ buğdaylarından Diyarbakır surlarına, tarayıcıda bitmeyen bir buharlı tren yolculuğu.
+
+**Bin: https://cabukkadir10.github.io/dicle-hatti/** (Chrome ya da Edge, masaüstü ekran kartı)
 three.js (WebGPU) ile yazıldı; tren, arazi, ağaçlar, su, gökyüzü, buhar, ses ve arayüz tamamen kodla
 üretiliyor. Hiçbir görsel dosya, 3B model ya da ses kaydı yok.
 

@@ -8,7 +8,7 @@ import { planTown } from './town.js';
 
 const SEGMENT_REACH = 720;
 
-export function createTerrain(layout, track, noise) {
+export function createTerrain(layout, track, noise, regions) {
   const featureCache = new Map();
   const nearCache = new Map();
 
@@ -77,7 +77,8 @@ export function createTerrain(layout, track, noise) {
   function base(x, z, d, trackY, detail) {
     const ad = Math.abs(d);
     let h = trackY - 1.1;
-    h += lerp(2.4, 31, smoothstep(30, 520, ad)) * noise.fbm(x / 290, z / 290, detail ? 4 : 3) * 1.5;
+    const region = regions.at(z);
+    h += lerp(2.4, 31 * region.hills, smoothstep(30, 520, ad)) * noise.fbm(x / 290, z / 290, detail ? 4 : 3) * 1.5;
     h += lerp(0.8, 5.5, smoothstep(14, 280, ad)) * noise.fbm(x / 78 + 5.1, z / 78 - 2.7, detail ? 3 : 2) * 1.3;
     if (detail) h += 0.16 * noise.noise2(x / 11, z / 11) + 0.05 * noise.noise2(x / 3.3, z / 3.3);
     const far = smoothstep(560, 1900, ad);
@@ -86,7 +87,27 @@ export function createTerrain(layout, track, noise) {
       const gate = smoothstep(-0.4, 0.4, noise.noise2(x / 1900 + 11, z / 1900 - 4));
       // Ease off the sharpest crests: a lone spike on the coarse far mesh reads as a pyramid.
       const crest = noise.ridged(x / 840, z / 840, detail ? 4 : 3);
-      h += far * (18 + 235 * (crest > 0.46 ? 0.46 + (crest - 0.46) * 0.45 : crest) * gate);
+      h += far * (18 + 235 * (crest > 0.46 ? 0.46 + (crest - 0.46) * 0.45 : crest) * gate) * region.relief;
+    }
+    // The station's own landforms: Makam Dağı over Ergani, the crags under Kulp's and Çüngüş's castles,
+    // Zerzevan's hill, the cliffs of Birkleyn and Ayn Dar, Bismil's and Çayönü's mounds.
+    const peaks = regions.peaksNear(z);
+    for (let i = 0; i < peaks.length; i++) {
+      const p = peaks[i];
+      let r = Math.hypot(x - p.x, z - p.z) / p.r;
+      if (r >= 1.6) continue;
+      if (p.cliff) {
+        // an escarpment: on the side facing the line the hill breaks off in a steep scarp
+        const along = ((x - p.x) * (Math.sign(track.X(p.z) - p.x) || 1)) / p.r;
+        if (along > 0.5) r = Math.hypot(0.5 + (along - 0.5) * 3.2, (z - p.z) / p.r);
+      }
+      let k;
+      if (p.mound) k = smoothstep(1.0, 0.55, r);                                   // a flat-topped tell
+      else if (p.crag || p.fort) k = Math.pow(smoothstep(1.6, 0, r), 1.6) * (0.85 + 0.25 * noise.ridged(x / 60, z / 60, 3));
+      else if (p.cliff) k = smoothstep(1.4, 0.35, r) * (0.8 + 0.3 * noise.ridged(x / 45, z / 45, 3));
+      // a massif: broad shoulders, rocky flanks, a rounded top with room for the shrine
+      else k = Math.min(1, Math.exp(-r * r * 2.2) / 0.92) * (0.9 + 0.14 * noise.ridged(x / 300, z / 300, 3)) + 0.05 * noise.ridged(x / 90, z / 90, 3) * smoothstep(0.12, 0.5, r);
+      h = Math.max(h, trackY - 1.1 + p.h * k) + p.h * k * 0.15;
     }
     return h;
   }
@@ -402,7 +423,8 @@ export function createTerrain(layout, track, noise) {
     // The top of a tunnel hill is not foreground: no swathe is cut through the trees up there.
     const open = lerp(lerp(0.12, 1, smoothstep(25, 120, ad)), 1, Math.max(biome.pine, biome.tunnel * 0.8));
     if (open < 0.999 && !lineStateAt(z).tunnel) f *= open;
-    return saturate(f);
+    // Mesopotamia is open country; the Taurus valleys round Lice and Kulp are thick with oak.
+    return saturate(f * regions.at(z).forest);
   }
 
   function biomeAt(z) {
@@ -425,6 +447,7 @@ export function createTerrain(layout, track, noise) {
     sand: lin(0x8f7b58), mud: lin(0x4f4330), sedge: lin(0x55501f), reedBed: lin(0x6e5a2a), road: lin(0x93805f),
     garden: lin(0x6c7436), yard: lin(0x8a775a), track: lin(0xa08a66),
     cinder: lin(0x716452), heath: lin(0x6e5f3c),
+    basalt: lin(0x3c3833), basaltWarm: lin(0x514840),
   };
   const tmp = [0, 0, 0];
 
@@ -551,6 +574,23 @@ export function createTerrain(layout, track, noise) {
     // The headland: round the edge of a field the drill has turned and run the other way.
     if (out.f) { out.f[0] = rows; out.f[1] = fld.id > 0 || fld.id < -3 ? (fld.edge < 10 ? 1 - fld.row : fld.row) : fld.row; }
 
+    // July in Upper Mesopotamia: grass burnt straw-gold away from water; on Karacadağ the soil is full of
+    // black basalt stones.
+    const region = regions.at(z);
+    const open = (1 - w[2]) * (1 - e[1]) * (1 - e[0]);
+    if (region.dry > 0) {
+      const k = region.dry * open * (0.45 + 0.25 * n1) * (1 - w[1] * 0.6);
+      mix3(c, c, COL.dry, saturate(k));
+    }
+    if (region.rocks > 0) {
+      const stones = smoothstep(0.05, 0.45, noise.noise2(x / 13 + 3, z / 13 - 7) + 0.35 * n2 + region.rocks * 0.35);
+      const k = saturate(region.rocks * stones * open * smoothstep(6, 16, lineD) * 0.85);
+      if (k > 0) {
+        mix3(tmp, COL.basalt, COL.basaltWarm, saturate(0.5 + n2));
+        mix3(c, c, tmp, k);
+        w[3] = Math.max(w[3], k * 0.85); w[0] *= 1 - k * 0.9; w[1] *= 1 - k;
+      }
+    }
     // Patchy sun-bleached and damp areas keep big surfaces from reading as one flat tone.
     const shade = 1 + 0.13 * n1 + 0.07 * n2 + 0.08 * noise.noise2(x / 170, z / 170);
     c[0] *= shade; c[1] *= shade; c[2] *= shade;

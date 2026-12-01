@@ -430,7 +430,7 @@ export function createSignTexture() {
     c.strokeRect(13, 13, 998, 166);
     c.lineWidth = 3;
     c.strokeRect(30, 30, 964, 132);
-    const text = name.toUpperCase();
+    const text = name.toLocaleUpperCase('tr-TR');
     // one measurement, then scale to fit: repeated font changes are surprisingly dear
     const font = (size) => `700 ${size}px "Gill Sans MT", "Gill Sans", "Trebuchet MS", Georgia, sans-serif`;
     c.font = font(100);

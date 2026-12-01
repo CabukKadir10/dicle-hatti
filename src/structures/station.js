@@ -107,25 +107,25 @@ function valance(w, a, b, normal, depth = 0.46) {
  * Returns the positions (local) of the lanterns under the canopy.
  */
 function* writeStationHouse(w) {
-  const brick = 0x9c543b, stone = 0xcdbf9d;
+  const brick = 0xb9aa8a, stone = 0x46423d;   // TCDD 1930s: cut limestone, basalt quoins
   const halfD = 3.75;
   const DOWN = -2.1;
   // main range
-  paint(w, KIND.BRICK, brick);
+  paint(w, KIND.ASHLAR, brick);
   walls(w, 0, -3.5, halfD * 2, 17, 0, 4.25);
-  paint(w, KIND.ASHLAR, 0x8f8574);
+  paint(w, KIND.ASHLAR, 0x3f3b37);
   w.box(-halfD - 0.08, DOWN, -12.08, halfD + 0.08, 0.34, 5.0, { bottom: true });
   quoins(w, 0, -3.5, halfD * 2, 17, 0.36, 4.2, stone);
-  gableRoof(w, { cx: 0, cz: -3.5, sx: halfD * 2, sz: 17, eaves: 4.25, pitch: 39 * DEG, axis: 'z', over: 0.35, verge: 0.3, colour: 0x4d545f, mode: 0, gable: { kind: KIND.BRICK, colour: brick }, finial: true, barge: CREAM });
+  gableRoof(w, { cx: 0, cz: -3.5, sx: halfD * 2, sz: 17, eaves: 4.25, pitch: 39 * DEG, axis: 'z', over: 0.35, verge: 0.3, kind: KIND.TILE, colour: 0xa0553a, mode: 0, gable: { kind: KIND.ASHLAR, colour: brick }, finial: true, barge: CREAM });
   // the station master's cross wing, two storeys, gable to the line
-  paint(w, KIND.BRICK, brick);
+  paint(w, KIND.ASHLAR, brick);
   w.box(-4.1, 0, 5.0, halfD, 6.0, 12.0, { top: true, bottom: true });
-  paint(w, KIND.ASHLAR, 0x8f8574);
+  paint(w, KIND.ASHLAR, 0x3f3b37);
   w.box(-4.18, DOWN, 4.92, halfD + 0.08, 0.34, 12.08, { bottom: true });
   quoins(w, -0.175, 8.5, 7.85, 7, 0.36, 5.95, stone);
   paint(w, KIND.COPING, stone);
   w.box(-4.17, 3.3, 4.93, halfD + 0.07, 3.47, 12.07);
-  const wingRidge = gableRoof(w, { cx: -0.175, cz: 8.5, sx: 7.85, sz: 7, eaves: 6.0, pitch: 43 * DEG, axis: 'x', over: 0.35, verge: 0.42, colour: 0x4d545f, mode: 0, gable: { kind: KIND.BRICK, colour: brick }, finial: true, barge: CREAM });
+  const wingRidge = gableRoof(w, { cx: -0.175, cz: 8.5, sx: 7.85, sz: 7, eaves: 6.0, pitch: 43 * DEG, axis: 'x', over: 0.35, verge: 0.42, kind: KIND.TILE, colour: 0xa0553a, mode: 0, gable: { kind: KIND.ASHLAR, colour: brick }, finial: true, barge: CREAM });
 
   yield;
   // platform front of the main range
@@ -157,8 +157,8 @@ function* writeStationHouse(w) {
   window_(w, north, -1.8, 1.0, 1.05, 1.75, { id: 43, stone });
   window_(w, north, 1.8, 3.95, 1.0, 1.45, { id: 44, stone });
   // chimneys
-  for (const z of [-9.4, -1.4]) chimney(w, 0, 4.25 + halfD * Math.tan(39 * DEG) - 0.35, z, { along: 'x', width: 1.35, depth: 0.6, height: 1.55, pots: 4, brick: 0x8d4a34 });
-  chimney(w, 1.9, wingRidge - 0.3, 8.5, { along: 'z', width: 1.25, depth: 0.6, height: 1.5, pots: 3, brick: 0x8d4a34 });
+  for (const z of [-9.4, -1.4]) chimney(w, 0, 4.25 + halfD * Math.tan(39 * DEG) - 0.35, z, { along: 'x', width: 1.35, depth: 0.6, height: 1.55, pots: 4, brick: 0xb0a283 });
+  chimney(w, 1.9, wingRidge - 0.3, 8.5, { along: 'z', width: 1.25, depth: 0.6, height: 1.5, pots: 3, brick: 0xb0a283 });
 
   yield;
   // ---- the platform canopy ----
@@ -237,7 +237,7 @@ function* writeStationHouse(w) {
 
 function writeWaterTower(w) {
   // local: y = 0 on the ground, the track lies toward -X
-  paint(w, KIND.BRICK, 0x8e4c36);
+  paint(w, KIND.ASHLAR, 0x433f3b);
   w.frustum(0, -1.0, 0, 4.3, 4.3, 3.9, 3.9, 5.2);
   paint(w, KIND.COPING, 0xbcae8e);
   w.cube(0, 4.32, 0, 4.3, 0.24, 4.3);
@@ -280,7 +280,7 @@ function writeWaterCrane(w) {
 
 function writeSignalBox(w) {
   // local: length along Z, the railway toward +X, y = 0 on the ground
-  paint(w, KIND.BRICK, 0x8f4d37);
+  paint(w, KIND.ASHLAR, 0x433f3b);
   walls(w, 0, 0, 3.8, 6.8, -1.0, 2.75);
   paint(w, KIND.COPING, 0xbcae8e);
   w.cube(0, 2.82, 0, 4.0, 0.16, 7.0);
@@ -316,7 +316,7 @@ function writeSignalBox(w) {
   id++;
   paint(w, KIND.PAINT, 0x3a332a);
   w.cube(0, 3.45, 0, 3.6, 0.1, 6.6);
-  hipRoof(w, { cx: 0, cz: 0, sx: 4.0, sz: 7.0, eaves: 5.42, pitch: 31 * DEG, over: 0.55 });
+  hipRoof(w, { cx: 0, cz: 0, sx: 4.0, sz: 7.0, eaves: 5.42, pitch: 31 * DEG, over: 0.55, kind: KIND.TILE, colour: 0x9a5038 });
   paint(w, KIND.PAINT, CREAM);
   for (const z of [-1.5, 1.5]) w.beam([0, 6.4, z], [0, 7.45, z], 0.07);
   // walkway with a handrail, and the outside stair
@@ -449,18 +449,18 @@ export function* buildStation({ helpers, materials, signs }, plan, zRef, emit, p
   }
   paint(w, KIND.WHITE, 0xe9e4d4);
   strip(z0, z1, inner - 0.05, inner + 0.08, Y + 0.018, Y + 0.018, [0, 1, 0]);
-  paint(w, KIND.BRICK, 0x5e3a2c);
+  paint(w, KIND.ASHLAR, 0x3a3733);
   strip(z0, z1, inner + 0.07, inner + 0.07, -0.95, Y - 0.14, [-S, 0, 0]);
   paint(w, KIND.PAVING, 0x8f8676);
   strip(z0, z1, inner + 0.5, outer, Y - 0.004, Y - 0.004, [0, 1, 0]);
-  paint(w, KIND.BRICK, 0x8a4c36);
+  paint(w, KIND.ASHLAR, 0x433f3b);
   const buildingFront = Math.abs(st.building.d) - 3.75;
   strip(z0, bz - 13, outer, outer, -1.2, Y, [S, 0, 0]);
   strip(bz + 13, z1, outer, outer, -1.2, Y, [S, 0, 0]);
   // the paving runs back to the doors of the station house
   paint(w, KIND.PAVING, 0x8f8676);
   strip(bz - 13, bz + 13, outer - 0.01, buildingFront + 0.35, Y - 0.006, Y - 0.006, [0, 1, 0]);
-  paint(w, KIND.BRICK, 0x8a4c36);
+  paint(w, KIND.ASHLAR, 0x433f3b);
   for (const [zz, nz] of [[bz - 13, -1], [bz + 13, 1]]) w.quad(P(S * outer, -1.2, zz), P(S * (buildingFront + 0.35), -1.2, zz), P(S * (buildingFront + 0.35), Y, zz), P(S * outer, Y, zz), [0, 0, nz]);
   // ramps at either end
   for (const [end, dir] of [[z0, -1], [z1, 1]]) {
@@ -468,7 +468,7 @@ export function* buildStation({ helpers, materials, signs }, plan, zRef, emit, p
     const low = Math.max(-0.62, Math.min(-0.45, groundRel(S * 5, far)));
     paint(w, KIND.PAVING, 0x7f776a);
     w.quad(P(S * inner, Y - 0.005, end), P(S * outer, Y - 0.005, end), P(S * outer, low, far), P(S * inner, low, far), [0, 0.985, dir * 0.17]);
-    paint(w, KIND.BRICK, 0x77432f);
+    paint(w, KIND.ASHLAR, 0x3d3a36);
     for (const [d, n] of [[inner, -S], [outer, S]]) w.poly([P(S * d, -1.2, end), P(S * d, Y - 0.01, end), P(S * d, low, far), P(S * d, -1.2, far)], [n, 0, 0]);
   }
   yield;
@@ -478,7 +478,7 @@ export function* buildStation({ helpers, materials, signs }, plan, zRef, emit, p
   yield;
 
   // ---- fence behind the platform ----
-  paint(w, KIND.WHITE, 0xd8d1bc);
+  paint(w, KIND.IRON, 0x2b2b29);   // iron railings, not a white picket fence
   for (const [a, b] of [[z0, bz - 13.2], [bz + 13.2, z1]]) {
     for (let z = a + 0.1; z < b; z += 0.19) {
       const p = P(S * (outer - 0.12), Y, z);
@@ -634,11 +634,11 @@ export function* buildStation({ helpers, materials, signs }, plan, zRef, emit, p
   }
   // the crossing keeper's hut
   place(S * 6.9, cz + 5.6, (ww) => {
-    paint(ww, KIND.BRICK, 0x93513a);
+    paint(ww, KIND.ASHLAR, 0x433f3b);
     walls(ww, 0, 0, 2.6, 3.0, -0.8, 2.35);
     window_(ww, wallFrame(-S * 1.3, 0, 0, -S * Math.PI / 2), 0, 0.95, 0.9, 1.0, { id: 66, style: 'small' });
     door(ww, wallFrame(0, 0, -1.5, Math.PI), 0, 0, 0.85, 1.85, { id: 67, colour: IRON_GREEN, mode: 0, fanlight: false });
-    const ridge = gableRoof(ww, { cx: 0, cz: 0, sx: 2.6, sz: 3.0, eaves: 2.35, pitch: 40 * DEG, axis: 'z', over: 0.25, verge: 0.22, mode: 0, gable: { kind: KIND.BRICK, colour: 0x93513a }, finial: true, gutter: false });
+    const ridge = gableRoof(ww, { cx: 0, cz: 0, sx: 2.6, sz: 3.0, eaves: 2.35, pitch: 40 * DEG, axis: 'z', over: 0.25, verge: 0.22, kind: KIND.TILE, colour: 0xa0553a, mode: 0, gable: { kind: KIND.ASHLAR, colour: 0x433f3b }, finial: true, gutter: false });
     chimney(ww, 0.6, ridge - 0.35, 0.7, { width: 0.45, depth: 0.45, height: 0.75, pots: 1 });
   });
   emit(w.geometry(), materials.built, zRef, { cast: true, name: 'station-yard' });

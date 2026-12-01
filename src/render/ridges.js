@@ -10,7 +10,7 @@
 // which is already warmer and brighter toward the sun. Mist lies at the foot of every ridge, so each crest
 // stands out against the pale gap behind the one in front of it.
 import * as THREE from 'three/webgpu';
-import { If, float, abs, dot, max, mix, pow, exp, smoothstep, texture, normalize, vec2 } from 'three/tsl';
+import { If, float, abs, dot, max, mix, pow, exp, smoothstep, texture, normalize, vec2, sqrt } from 'three/tsl';
 import { g } from './globals.js';
 
 /**
@@ -25,12 +25,18 @@ export const RIDGE_LAYERS = [
   { ring: 0.40, tile: 19000, drift: 0.26, base: 0.084, rise: 0.068, air: 0.86, woods: 0, at: [0.83, 0.05] },
 ];
 
-/** No crest, with its woods, reaches this elevation. */
-const HIGHEST = Math.max(...RIDGE_LAYERS.map((layer) => layer.base + layer.rise + layer.woods * 2)) + 0.004;
+/** No crest, with its woods, reaches this elevation (at the tallest regional scale, or Karacadağ's dome). */
+const HIGHEST = Math.max(...RIDGE_LAYERS.map((layer) => layer.base + layer.rise + layer.woods * 2)) * 1.62 + 0.006;
+/** Where Karacadağ's shield stands on the skyline: south of the line (-X), a little ahead. */
+const DOME_DIR = new THREE.Vector2(-0.94, 0.34).normalize();
 
 export function createFarRidges({ u, textures, sunFlat, hazeColor }) {
   const noise = texture(textures.noise);
   const shift = RIDGE_LAYERS.map((layer) => g(new THREE.Vector2(...layer.at)));
+  // The skyline of the station's country (world/route.js): how high, how jagged, the Taurus wall to the
+  // north, and Karacadağ's broad dome to the south. Eased toward the region every frame.
+  const region = { scale: g(1), peaks: g(0.4), north: g(0.8), dome: g(0) };
+  const domeDir = g(DOME_DIR.clone());
 
   /** Crest elevation (radians, close enough to the ray's y) of one layer toward flat direction h. */
   const crest = (i, h, toward) => {
@@ -40,10 +46,17 @@ export function createFarRidges({ u, textures, sunFlat, hazeColor }) {
     const s = noise.sample(p).level(i < 2 ? 1.0 : 1.4).toVar();
     const broad = smoothstep(0.22, 0.8, s.r);
     const peaks = float(1).sub(abs(s.g.mul(2).sub(1)));
-    const shape = broad.mul(0.78).add(peaks.mul(peaks).mul(0.22));
+    const shape = broad.mul(float(0.78).sub(region.peaks.mul(0.3))).add(peaks.mul(peaks).mul(region.peaks.mul(0.5).add(0.22)));
     // The ranges step down into a saddle under the sun, so the glow pours through the gap.
     const saddle = float(1).sub(exp(toward.sub(1).mul(16)).mul(0.46));
-    const height = shape.mul(layer.rise).add(layer.base).mul(saddle).toVar();
+    const wall = region.north.mul(0.25).mul(smoothstep(-0.3, 0.9, h.x)).add(1);
+    const height = shape.mul(layer.rise).add(layer.base).mul(saddle).mul(region.scale).mul(wall).toVar();
+    if (i === RIDGE_LAYERS.length - 1) {
+      const off = float(1).sub(dot(h, domeDir));
+      // a shield volcano: one long, low, rounded swell rising out of the plain
+      const shield = pow(max(float(1).sub(off.div(0.3)), 0), 1.6);
+      height.assign(max(height, shield.mul(0.075).add(layer.base * 0.55).mul(region.dome).mul(smoothstep(0, 0.06, shield))));
+    }
     // Rounded crowns along the nearer crests; sampled in step with the ridge so they travel with it.
     // The mist below is measured from the bare crest, or every tree would draw a streak down through it.
     const serrated = layer.woods
@@ -98,6 +111,17 @@ export function createFarRidges({ u, textures, sunFlat, hazeColor }) {
 
   return {
     paint,
+    /** Eases the skyline toward a regional profile's ridge settings. */
+    setRegion(ridge, dt) {
+      const k = 1 - Math.exp(-dt * 0.6);
+      const ease = (uniform, target) => { uniform.value += (target - uniform.value) * k; };
+      ease(region.scale, 0.55 + 0.45 * (ridge.scale - 0.5));
+      ease(region.peaks, ridge.peaks);
+      ease(region.north, ridge.north);
+      ease(region.dome, ridge.dome);
+    },
+    /** Jumps straight to a region (after a cut). */
+    snapRegion(ridge) { this.setRegion(ridge, 1e6); },
     /** Moves every ring with the camera. cameraTrue is the camera in true (unshifted) world metres. */
     follow(cameraTrue) {
       for (let i = 0; i < RIDGE_LAYERS.length; i++) {

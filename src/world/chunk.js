@@ -1,6 +1,7 @@
 // Builds the raw arrays for one streamed chunk. Runs in a worker; no three.js here.
 import { smoothstep, lerp } from '../core/math.js';
 import { hashFloat } from '../core/rng.js';
+import { wallOffset } from './town.js';
 import {
   CHUNK_LEN, SUN_DIR_XZ, PORTAL_HALF_W, TERRAIN_HALF_W, GROUND_COLS, GROUND_ROWS, GROUND_ROW_STEP,
   GROUND_HALF_D, TREE, TREE_TYPES, TREE_STRIDE, TREE_CELL, OPENING_STRETCH,
@@ -286,7 +287,10 @@ function buildTrees(world, z0, z1) {
       for (const l of p.lanes) if (Math.abs(z - l.z) < l.width / 2 + 1.8 && d > Math.min(l.d0, l.d1) && d < Math.max(l.d0, l.d1)) return true;
       for (const house of p.houses) if (Math.hypot(d - house.d, z - house.z) < house.radius + 1) return true;
       if (Math.hypot(d - p.church.d, z - p.church.z) < 17) return true;
+      if (p.wall && z > p.wall.z0 - 14 && z < p.wall.z1 + 14 && Math.abs(d - wallOffset(p, z)) < 16) return true;
     }
+    // nothing grows over a station's landmark: its bridge, its castle hill, the face of its cliff
+    if (world.regions.cleared(x, z)) return true;
     return false;
   }
 
@@ -327,15 +331,15 @@ function buildTrees(world, z0, z1) {
           const forest = terrain.forestAt(x, z, h, slope, d, biome);
           const roll = hashFloat(key, 7);
           const lone = bi === 0 && roll > 0.9945;
-          if (roll > forest * 0.96 && !lone) continue;
+          // Yukarı Mezopotamya: ova açık, ağaç uzakta seyrekleşir (Avrupa ormanı yok).
+          if (roll > forest * (bi === 0 ? 0.96 : bi === 1 ? 0.5 : 0.3) && !lone) continue;
           if (blocked(x, z, h, d) || inOpeningField(z, d)) continue;
           const species = noise.noise2(x / 170 + 7, z / 170 - 3) + (hashFloat(key, 8) - 0.5) * 0.55;
-          const conifer = Math.max(biome.pine, biome.tunnel * 0.6, smoothstep(450, 800, Math.abs(d)) * 0.75);
-          let type;
-          if (hashFloat(key, 9) < conifer * 0.9) type = species > -0.05 ? TREE.SPRUCE : TREE.PINE;
-          else if (species > 0.34) type = TREE.SPRUCE;
-          else if (species < -0.44) type = TREE.POPLAR;
-          else type = TREE.OAK;
+          // The station's country picks the trees: oak forest round Lice and Kulp, poplar rows by the Dicle
+          // at Diyarbakır and Bismil, thorn scrub on Karacadağ. Species come in drifts, not salt and pepper.
+          const [wo, wp, wb] = world.regions.at(z).trees;
+          const u = (0.5 * hashFloat(key, 9) + 0.5 * Math.min(1, Math.max(0, 0.5 + 0.65 * species))) * (wo + wp + wb);
+          let type = u < wo ? TREE.OAK : u < wo + wp ? TREE.POPLAR : TREE.BUSH;
           if (bi === 0 && forest < 0.55 && hashFloat(key, 10) < 0.2) type = TREE.BUSH;
           if (lone) type = hashFloat(key, 11) < 0.7 ? TREE.OAK : TREE.POPLAR;
           let scale = lerp(0.68, 1.25, hashFloat(key, 12)) * band.boost;
@@ -391,7 +395,7 @@ function buildTrees(world, z0, z1) {
       if (jz < z0 || jz >= z1) continue;
       const f = terrain.fieldAt(jx, jz);
       if (!f.hedge || f.track || f.edge > 1.7) continue;
-      if (hashFloat(key, 23) > 0.86) continue;
+      if (hashFloat(key, 23) > 0.86 * Math.min(1, world.regions.at(jz).forest * 2.2)) continue;
       const h = terrain.height(jx, jz, false);
       const dd = jx - track.X(jz);
       if (blocked(jx, jz, h, dd) || terrain.townInfluence(jx, jz)) continue;
@@ -482,7 +486,7 @@ function buildTrees(world, z0, z1) {
       const d = x - track.X(z);
       if (Math.abs(d) < 22 || blocked(x, z, h, d)) continue;
       const roll = hashFloat(key, 34);
-      const type = roll < 0.38 ? TREE.BUSH : roll < 0.66 ? TREE.OAK : roll < 0.82 ? TREE.POPLAR : TREE.SPRUCE;
+      const type = roll < 0.38 ? TREE.BUSH : roll < 0.66 ? TREE.OAK : TREE.POPLAR;
       add(x, h, z, d, type, lerp(0.6, 1.1, hashFloat(key, 35)), key);
     }
   }
@@ -491,7 +495,8 @@ function buildTrees(world, z0, z1) {
   for (const seg of world.layout.inRange(z0 - 300, z1 + 300)) {
     if (seg.type !== 'town') continue;
     const plan = terrain.features(seg).plan;
-    for (let i = 0; i < 260; i++) {
+    const gardens = Math.round(260 * Math.min(1, 0.15 + world.regions.at(plan.zc).forest * 1.6));
+    for (let i = 0; i < gardens; i++) {
       const key = (seg.index * 32452843 + i) | 0;
       const d = (hashFloat(key, 41) - 0.5) * 340;
       const z = plan.zc + (hashFloat(key, 42) - 0.5) * 430;
@@ -500,7 +505,8 @@ function buildTrees(world, z0, z1) {
       const h = terrain.height(x, z, false);
       if (blocked(x, z, h, d)) continue;
       const roll = hashFloat(key, 43);
-      add(x, h, z, d, roll < 0.45 ? TREE.OAK : roll < 0.62 ? TREE.POPLAR : TREE.BUSH, lerp(0.5, 0.95, hashFloat(key, 44)), key);
+      // mulberry, walnut and poplar in Diyarbakır's courtyards (the oak and poplar prototypes stand in)
+      add(x, h, z, d, roll < 0.45 ? TREE.OAK : roll < 0.7 ? TREE.POPLAR : TREE.BUSH, lerp(0.5, 0.95, hashFloat(key, 44)), key);
     }
   }
 

@@ -509,7 +509,7 @@ export function buildLoco(textures) {
       spokedWheel(b, {
         R: DRIVER_RADIUS, side, spokes: 18, seg: 64,
         crank: { angle: phase, r: CRANK, pinTo: main ? 1.082 : 0.985 },
-        balance: main ? 0.74 : 0.56,
+        balance: main ? 0.74 : 0.56, paint: PAINT.wheelRed,
       });
     }
     axle(b);
@@ -517,7 +517,7 @@ export function buildLoco(textures) {
   };
   const bogieGeometry = (() => {
     const b = paintBucket();
-    for (const side of [1, -1]) spokedWheel(b, { R: BOGIE_WHEEL_RADIUS, side, spokes: 9, seg: 40 });
+    for (const side of [1, -1]) spokedWheel(b, { R: BOGIE_WHEEL_RADIUS, side, spokes: 9, seg: 40, paint: PAINT.wheelRed });
     axle(b);
     return b.build();
   })();

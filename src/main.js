@@ -221,6 +221,10 @@ async function boot() {
     }
     for (const m of moduleList) m.update?.(frame);
     atmosphere.follow(cameraTrue, camera, canvas.height);
+    // the skyline eases into each station's country, and snaps when the camera has jumped down the line
+    const regionJump = state.jumped || Math.abs(cameraTrue.z - (state.ridgeZ ?? cameraTrue.z - 1e4)) > 150;
+    state.ridgeZ = cameraTrue.z;
+    atmosphere.setRegion(world.regions.at(cameraTrue.z).ridge, regionJump ? 1e6 : dt);
     atmosphere.update(dt, tod.params, state.envDirty);
     state.envDirty = false;
   }

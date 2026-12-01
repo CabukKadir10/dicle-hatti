@@ -179,7 +179,9 @@ function barn(w) {
   for (const z of [-2.8, 0, 2.8]) w.box(-sx / 2 - 2.45, -0.6, z - 0.07, -sx / 2 - 2.31, 2.3, z + 0.07);
 }
 
-export function createHousePrefabs() {
+// Diyarbakır: the English cottages above are kept for reference, the town is built from these.
+export { createDiyarbakirHouses as createHousePrefabs } from './diyarbakir.js';
+export function createEnglishHousePrefabs() {
   return [brickCottage, renderCottage, stoneCottage, wingHouse, farmhouse, barn].map((make) => {
     const w = builtWriter();
     make(w);

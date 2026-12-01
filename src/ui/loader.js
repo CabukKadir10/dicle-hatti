@@ -5,15 +5,15 @@
 
 // [words on screen, milliseconds measured on an RTX 4060]. Each stage's share of the line follows these.
 const STAGES = {
-  boiler: ['Lighting the boiler', 600],
-  survey: ['Surveying the line', 100],
-  structures: ['Raising the viaduct', 310],
-  train: ['Coupling the carriages', 1820],
-  vegetation: ['Sowing the wheat', 1360],
-  effects: ['Raising steam', 300],
-  world: ['Laying the track', 1300],
-  shaders: ['Painting the golden hour', 1200],
-  frames: ['Waiting for the signal', 2500],
+  boiler: ['Kazan yakılıyor', 600],
+  survey: ['Hat ölçülüyor', 100],
+  structures: ['Bazalt köprü örülüyor', 310],
+  train: ['Vagonlar bağlanıyor', 1820],
+  vegetation: ['Karacadağ buğdayı ekiliyor', 1360],
+  effects: ['Buhar yükseliyor', 300],
+  world: ['Raylar döşeniyor', 1300],
+  shaders: ['Gün batımı boyanıyor', 1200],
+  frames: ['Semafor bekleniyor', 2500],
 };
 const TOTAL = Object.values(STAGES).reduce((sum, [, ms]) => sum + ms, 0);
 // A stage stops a little short of its share until it is really over, so a slow machine is never shown ahead.
@@ -76,7 +76,7 @@ export function createLoader() {
     /** Everything is built: the line runs on to the far side before the picture comes up. */
     async arrive() {
       times.push(['arrive', Math.round(performance.now())]);
-      words.textContent = 'All aboard';
+      words.textContent = 'Hareket!';
       move(1, 420, true);
       await new Promise((resolve) => setTimeout(resolve, 480));
     },

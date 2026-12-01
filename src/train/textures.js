@@ -27,7 +27,7 @@ const uvRect = (W, H) => ([x, y, w, h]) => [x / W, 1 - (y + h) / H, (x + w) / W,
 
 // ------------------------------------------------------------------ lettering, plates, crest
 export const NAME_ROW_PX = 104;
-export const COACH_NAMES = ['CELANDINE', 'ROSALIND', 'EVANGELINE', 'MARIGOLD', 'AURELIA'];
+export const COACH_NAMES = ['HEVSEL', 'DİCLE', 'KARACADAĞ', 'MARDİN KAPI', 'ON GÖZLÜ'];
 
 const DECAL = [2048, 1024];
 const DECAL_PX = {
@@ -128,8 +128,8 @@ function drawCrest(g, x, y, s) {
   g.beginPath(); g.arc(cx, cy, 140, 0, Math.PI * 2); g.fillStyle = goldFill(g, 60, 340); g.fill();
   g.beginPath(); g.arc(cx, cy, 134, 0, Math.PI * 2); g.fillStyle = '#4a0b10'; g.fill();
   g.beginPath(); g.arc(cx, cy, 97, 0, Math.PI * 2); g.fillStyle = goldFill(g, 100, 300); g.fill();
-  arcText(g, 'THE GOLDEN LINE', cx, cy, 116, -Math.PI / 2, 3.5, 27);
-  arcText(g, 'RAILWAY', cx, cy, 116, Math.PI / 2, 1.7, 27, true);
+  arcText(g, 'DİCLE HATTI', cx, cy, 116, -Math.PI / 2, 2.6, 27);
+  arcText(g, 'DİYARBAKIR', cx, cy, 116, Math.PI / 2, 2.3, 27, true);
   for (const a of [0, Math.PI]) { g.beginPath(); g.arc(cx + Math.cos(a) * 116, cy + Math.sin(a) * 116, 6, 0, Math.PI * 2); g.fillStyle = '#f6d680'; g.fill(); }
   // roundel: sun going down between hills over the converging rails
   g.save();
@@ -167,7 +167,7 @@ function drawCrest(g, x, y, s) {
   g.fillStyle = '#efe2bd';
   g.beginPath(); g.moveTo(62, 336); g.quadraticCurveTo(192, 386, 322, 336); g.lineTo(334, 358); g.quadraticCurveTo(192, 414, 50, 358); g.closePath(); g.fill();
   g.fillStyle = '#4a0b10'; g.font = 'bold 20px Georgia, serif'; g.textAlign = 'center';
-  arcTextDark(g, 'EVER WESTWARD', 192, 262, 112);
+  arcTextDark(g, 'HEP DOĞUYA', 192, 262, 112);
   g.restore();
 }
 
@@ -234,7 +234,7 @@ function gauge(g, [x, y, w], needle) {
 function decalAtlas() {
   const [c, g] = canvas(...DECAL);
   const [lx, ly, lw, lh] = DECAL_PX.letterboard;
-  gilded(g, 'THE  GOLDEN  LINE', lx + lw / 2, ly + lh / 2, 68, 16, lw - 30);
+  gilded(g, 'DİCLE  EKSPRESİ', lx + lw / 2, ly + lh / 2, 68, 16, lw - 30);
   COACH_NAMES.forEach((name, k) => {
     const [x, y, w, h] = DECAL_PX.name;
     const cy = y + k * NAME_ROW_PX + h / 2;
@@ -252,12 +252,12 @@ function decalAtlas() {
     g.restore();
   });
   drawCrest(g, DECAL_PX.crest[0], DECAL_PX.crest[1], DECAL_PX.crest[2]);
-  plate(g, DECAL_PX.locoPlate, '1927', '#140c0a', 70, 6);
-  plate(g, DECAL_PX.smokePlate, '1927', '#101010', 54, 6);
-  plate(g, DECAL_PX.nameplate, 'THORNCOMBE', '#4c0a0c', 62, 10);
+  plate(g, DECAL_PX.locoPlate, '1935', '#140c0a', 70, 6);
+  plate(g, DECAL_PX.smokePlate, '1935', '#101010', 54, 6);
+  plate(g, DECAL_PX.nameplate, 'KARACADAĞ', '#4c0a0c', 62, 10);
   {
     const [x, y, w, h] = DECAL_PX.bufferNum;
-    gilded(g, '1927', x + w / 2, y + h / 2, 72, 6, w - 20);
+    gilded(g, '1935', x + w / 2, y + h / 2, 72, 6, w - 20);
     const [ox, oy, ow, oh] = DECAL_PX.classOne;
     gilded(g, '1', ox + ow / 2, oy + oh / 2, 116, 0, ow - 6);
   }
@@ -644,18 +644,18 @@ function artAtlas() {
     g.fillStyle = '#efe5cc'; g.fillRect(x, y, w, h);
     g.strokeStyle = '#8c6a24'; g.lineWidth = 3; g.strokeRect(x + 8, y + 8, w - 16, h - 16);
     g.fillStyle = '#4a0b10'; g.textAlign = 'center';
-    g.font = 'italic bold 30px Georgia, serif'; g.fillText('Dinner', x + w / 2, y + 52);
+    g.font = 'italic bold 26px Georgia, serif'; g.fillText('Akşam Yemeği', x + w / 2, y + 52);
     g.font = '13px Georgia, serif';
-    ['THE GOLDEN LINE', '', 'Consomme Julienne', 'River Trout, Meuniere', 'Saddle of Lamb', 'New Potatoes, Peas', 'Apple Charlotte', 'Cheese and Coffee'].forEach((t, i) => g.fillText(t, x + w / 2, y + 84 + i * 21));
+    ['DİCLE EKSPRESİ', '', 'Lebeni Çorbası', 'Kaburga Dolması', 'Meftune', 'Bulgur Pilavı', 'Diyarbakır Karpuzu', 'Çay ve Kahve'].forEach((t, i) => g.fillText(t, x + w / 2, y + 84 + i * 21));
   }
   {
     const [x, y, w, h] = ART_PX.notice;
     g.fillStyle = '#e9dfc4'; g.fillRect(x, y, w, h);
     g.fillStyle = '#8c1410'; g.font = 'bold 30px Georgia, serif'; g.textAlign = 'center';
-    g.fillText('ALARM SIGNAL', x + w / 2, y + 36);
+    g.fillText('İMDAT FRENİ', x + w / 2, y + 36);
     g.fillStyle = '#241a10'; g.font = '16px Georgia, serif';
-    g.fillText('To stop the train pull down the chain', x + w / 2, y + 62);
-    g.fillText('Penalty for improper use  FIVE POUNDS', x + w / 2, y + 84);
+    g.fillText('Treni durdurmak için zinciri çekiniz', x + w / 2, y + 62);
+    g.fillText('Yersiz kullananlara PARA CEZASI verilir', x + w / 2, y + 84);
   }
   { // etched glass for the end doors
     const [x, y, w, h] = ART_PX.etched;

@@ -1,9 +1,12 @@
 // The market town round the station: houses on their streets (instanced prefabs), the church and its
 // churchyard, garden walls and fences, gas street lamps and the warm pools they throw after dark.
+import * as THREE from 'three/webgpu';
 import { KIND } from './materials.js';
 import { Writer } from './writer.js';
 import { builtWriter, paint, setHorizon } from './buildkit.js';
-import { createHousePrefabs, writeChurch, HOUSE_COUNT } from './houses.js';
+import { createHousePrefabs, HOUSE_COUNT } from './houses.js';
+import { writeMosque, writeCityWall } from './diyarbakir.js';
+import { writeLandmarks } from './landmarks.js';
 import { buildStation, writeLamp } from './station.js';
 import { instancedPrefab, fillInstances } from './instances.js';
 import { hashFloat } from '../core/rng.js';
@@ -73,7 +76,9 @@ export function createTownBuilder(shared) {
     setHorizon(w, churchHorizon);
     const churchYaw = ch.yaw + (ch.d < 0 ? Math.PI : 0);
     w.at(cx, cy, ch.z - zRef, churchYaw);
-    yield* writeChurch(w);
+    if (ch.scale !== 1) w.push(new THREE.Matrix4().makeScale(ch.scale, ch.scale, ch.scale));
+    yield* writeMosque(w);
+    if (ch.scale !== 1) w.pop();
     w.pop();
     yield;
     emit(w.geometry(), materials.built, zRef, { cast: true, name: 'church' });
@@ -83,19 +88,21 @@ export function createTownBuilder(shared) {
     // gravestones in loose rows, and the churchyard wall
     const cos = Math.cos(churchYaw), sin = Math.sin(churchYaw);
     const yard = (lx, lz) => {
+      lx *= ch.scale; lz *= ch.scale;
       const x = cx + lx * cos + lz * sin, z = ch.z - lx * sin + lz * cos;
       return [x, terrain.height(x, z), z];
     };
     for (let i = 0; i < 46; i++) {
       const lx = -13 + hashFloat(i, 11) * 29, lz = (hashFloat(i, 12) < 0.7 ? 1 : -1) * (7.6 + Math.floor(hashFloat(i, 13) * 3) * 1.7);
-      if (lx > -5.6 && lx < -0.9 && lz > 0 && lz < 11) continue;
+      if (lz > 0 && lx > -4.5 && lx < 10.5) continue;
       const [x, y, z] = yard(lx, lz);
       paint(w, KIND.COPING, hashFloat(i, 14) < 0.3 ? 0x77756c : 0x9c968a);
       w.at(x, y, z - zRef, churchYaw + Math.PI / 2 + (hashFloat(i, 15) - 0.5) * 0.25);
       const h = 0.55 + hashFloat(i, 16) * 0.5, wide = 0.45 + hashFloat(i, 17) * 0.22;
-      if (hashFloat(i, 18) < 0.12) {
-        w.box(-0.07, -0.2, -0.06, 0.07, h + 0.45, 0.06);
-        w.box(-0.3, h + 0.05, -0.06, 0.3, h + 0.2, 0.06);
+      if (hashFloat(i, 18) < 0.3) {
+        w.box(-0.11, -0.2, -0.09, 0.11, h + 0.35, 0.09);
+        w.cylinder(0, h + 0.35, 0, 0.13, 0.17, 0.16, 8);
+        w.cylinder(0, h + 0.51, 0, 0.17, 0.06, 0.12, 8);
       } else {
         w.box(-wide / 2, -0.2, -0.065, wide / 2, h, 0.065);
         w.frustum(0, h, 0, wide, 0.13, wide * 0.45, 0.13, 0.14);
@@ -108,7 +115,7 @@ export function createTownBuilder(shared) {
       const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
       const n = Math.ceil(len / 2.4);
       for (let i = 0; i < n; i++) {
-        if (k === 0 && Math.abs(a[0] + ((b[0] - a[0]) * (i + 0.5)) / n + 3.25) < 1.8) continue;   // the lych gate
+        if (k === 0 && Math.abs(a[0] + ((b[0] - a[0]) * (i + 0.5)) / n - 3) < 2.2) continue;   // the courtyard gate
         const p = yard(a[0] + ((b[0] - a[0]) * i) / n, a[1] + ((b[1] - a[1]) * i) / n);
         const q = yard(a[0] + ((b[0] - a[0]) * (i + 1)) / n, a[1] + ((b[1] - a[1]) * (i + 1)) / n);
         wallRun(w, p, q, zRef, 'stone', 1.05);
@@ -116,6 +123,21 @@ export function createTownBuilder(shared) {
     }
     yield;
     emit(w.geometry(), materials.built, zRef, { cast: true, name: 'churchyard' });
+
+    // ---- Diyarbakır surları, the old city and its minarets behind them ----
+    if (plan.wall) {
+      w = builtWriter();
+      setHorizon(w, helpers.horizonTan(track.X(plan.zc) + plan.wall.base, track.Y(plan.zc) + 14, plan.zc));
+      yield* writeCityWall(w, plan, helpers, zRef);
+      emit(w.geometry(), materials.built, zRef, { cast: true, name: 'city-wall' });
+      yield;
+    }
+    // ---- what the station is known for: its bridge, castle, shrine, caves or tents ----
+    w = builtWriter();
+    setHorizon(w, helpers.horizonTan(track.X(plan.zc), track.Y(plan.zc) + 20, plan.zc));
+    yield* writeLandmarks(w, seg, plan, helpers, zRef);
+    if (w.size) emit(w.geometry(), materials.built, zRef, { cast: true, name: 'landmarks' });
+    yield;
 
     // ---- gardens ----
     w = builtWriter();
@@ -234,10 +256,11 @@ export function wallRun(w, a, b, zRef, type, height) {
     [at(t0, -half, y0), at(t1, -half, y0), at(t1, half, y0), at(t0, half, y0)],
     [at(t0, -half, y1), at(t1, -half, y1), at(t1, half, y1), at(t0, half, y1)],
   );
+  if (type === 'picket') { type = 'stone'; height = 1.6; }   // Diyarbakır: high basalt garden walls, no pickets
   if (type === 'stone' || type === 'brick') {
-    paint(w, type === 'stone' ? KIND.ASHLAR : KIND.BRICK, type === 'stone' ? 0x948a77 : 0x8a4a36);
-    prism(0.15, -0.35, height);
-    paint(w, KIND.COPING, 0xa49b88);
+    paint(w, type === 'stone' ? KIND.ASHLAR : KIND.PLASTER, type === 'stone' ? 0x433f3b : 0xa58c68);
+    prism(0.2, -0.35, height);
+    paint(w, KIND.COPING, type === 'stone' ? 0xc4b89c : 0x8f7a5a);
     prism(0.2, height, height + 0.1);
   } else {
     const picket = type === 'picket';

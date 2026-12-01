@@ -128,10 +128,11 @@ export function createMaterials(ctx, surf, ivyTexture, signs) {
 
     // Each house takes its own render colour, brick batch, roof and paintwork from its tint.
     const palette = (entries) => uniformArray(entries.map((h) => new THREE.Vector3(...lin(h))), 'vec3');
-    const renders = palette([0xe4dccb, 0xd9c7a0, 0xcfab74, 0xc7a291, 0xaeb29c, 0xe9e6de, 0xbfa98c, 0xd6d0c2]);
-    const bricks = palette([0x9a4f34, 0x8a4a35, 0xa9603c, 0x7c4636, 0x93593f, 0xa05a45, 0x86503a, 0x995038]);
+    // Diyarbakır: lime and earth plasters; karataş (basalt) in place of brick
+    const renders = palette([0xd8ccb0, 0xcdbd9b, 0xc2ae8a, 0xe2d8c3, 0xb9a47f, 0xd1c3a3, 0xbfae8e, 0xe7dfcf]);
+    const bricks = palette([0x413d39, 0x48433e, 0x3a3733, 0x4f4a44, 0x45403b, 0x3c3935, 0x4a4540, 0x433f3b]);
     const roofs = palette([0x93543e, 0x7d4636, 0x59606b, 0x9a6548, 0x4c525c, 0x765045, 0x626772, 0x876152]);
-    const doors = palette([0x234a37, 0x6d2621, 0x233a5e, 0xd8d2c0, 0x3b3028, 0x2c5551, 0x5a1f2b, 0x1d3026]);
+    const doors = palette([0x4a3524, 0x5b3f28, 0x2f4f5e, 0x3d5a45, 0x6b4a2e, 0x2b3f52, 0x5a2a22, 0x3a2a1e]);
     // Values constant over a surface still arrive with rounding noise once interpolated, and a hash blows
     // that noise up into per-pixel speckle: snap them to whole numbers before using them as keys.
     const tintKey = floor(vTint.mul(997).add(0.5)).div(997);
@@ -219,7 +220,10 @@ export function createMaterials(ctx, surf, ivyTexture, signs) {
     const a = surfAlbedo.sample(st).depth(layer);
     const b = surfNormal.sample(st).depth(layer);
     const warm = w.x;
-    let c = mix(vec3(...lin(0x858279)), vec3(...lin(0x8f8272)), warm);
+    // Diyarbakır karataşı: dark basalt walls; dressed work (arch rings, quoins, copings) in pale limestone
+    const basalt = mix(vec3(...lin(0x423f3c)), vec3(...lin(0x4b4641)), warm);
+    const limestone = mix(vec3(...lin(0xa99d84)), vec3(...lin(0xb3a68b)), warm);
+    let c = select(dressed.or(coping), limestone, basalt);
     c = c.mul(a.r.sub(0.5).mul(select(rubble, float(0.3), select(dressed, float(0.34), select(pitched, float(0.95), float(0.62))))).add(1));
     c = c.mul(a.b.sub(0.5).mul(0.62).add(1));
     c = c.mul(vec3(1).add(vec3(0.22, 0.03, -0.2).mul(b.z.sub(0.5).mul(0.55))));
@@ -227,12 +231,11 @@ export function createMaterials(ctx, surf, ivyTexture, signs) {
     c = mix(c, c.mul(vec3(1.12, 0.86, 0.66)), smoothstep(0.84, 0.95, b.z).mul(0.6));
     c = mix(c, c.mul(0.55), smoothstep(0.82, 0.95, a.r).mul(0.8));
     // dressed joints are pale lime mortar; rubble joints are packed with dark soil
-    c = mix(c, select(pitched.or(rubble), vec3(...lin(0x5a5340)), vec3(...lin(0xaaa598))), a.g.mul(select(rubble, float(0.22), select(dressed, float(0.4), select(pitched, float(0.42), float(0.68))))));
+    c = mix(c, select(pitched.or(rubble), vec3(...lin(0x5a5340)), vec3(...lin(0xbcb5a4))), a.g.mul(select(rubble, float(0.22), select(dressed, float(0.4), select(pitched, float(0.42), float(0.74))))));
     c = c.mul(mix(float(1), a.a, select(pitched.or(rubble), float(0.44), float(0.72))));
-    c = select(dressed, c.mul(1.3), c);
     // quarried rock: browner and darker than the dressed work, blotched with iron and green with growth
     const growth = noiseTex.sample(uv().div(vec2(4, 2)).add(vec2(0.53, 0.19))).g.mul(0.68).add(noiseTex.sample(uv().div(1)).g.mul(0.32));
-    c = select(rubble, mix(c.mul(vec3(0.47, 0.43, 0.35)), vec3(...lin(0x33351a)), smoothstep(0.5, 0.67, growth).mul(0.85)), c);
+    c = select(rubble, mix(c.mul(vec3(0.92, 0.88, 0.82)), vec3(...lin(0x4a4430)), smoothstep(0.55, 0.7, growth).mul(0.5)), c);
 
     // Broad weathering: soot-brown blotches and pale lichen, at two scales that never line up.
     const flat = vec2(positionWorld.x.add(positionWorld.z.mul(0.71)), positionWorld.y);
@@ -241,7 +244,7 @@ export function createMaterials(ctx, surf, ivyTexture, signs) {
     const huge = noiseTex.sample(positionWorld.xz.add(vec2(positionWorld.y.mul(0.31), 0)).div(128)).r;
     c = c.mul(huge.sub(0.5).mul(0.42).add(1));
     c = mix(c, c.mul(vec3(0.55, 0.52, 0.5)), smoothstep(0.52, 0.76, big).mul(0.75));
-    c = mix(c, vec3(...lin(0xb3ae98)), smoothstep(0.66, 0.84, mid).mul(smoothstep(0.35, 0.65, big.oneMinus())).mul(0.42));
+    c = mix(c, vec3(...lin(0x8a8478)), smoothstep(0.66, 0.84, mid).mul(smoothstep(0.35, 0.65, big.oneMinus())).mul(0.3));
 
     // Water runs from every ledge and weep hole: pale lime streaks and dark damp ones.
     const run = uv().x.add(positionWorld.x.mul(0.13));
@@ -275,7 +278,7 @@ export function createMaterials(ctx, surf, ivyTexture, signs) {
     const mossMask = smoothstep(0.66, 0.84, mossNoise.add(capMoss.mul(0.2)).add(footing.mul(0.2)).add(smoothstep(1.2, 0.1, s.x).mul(0.09)));
     const mossAmount = mossMask.mul(max(max(capMoss, footing), smoothstep(2.5, 0.2, s.x).mul(0.45))).mul(select(deck, float(0), float(1)));
     const mossColour = mix(vec3(...lin(0x343620)), vec3(...lin(0x5d582e)), mossNoise);
-    c = mix(c, mossColour, clamp(mossAmount, 0, 0.8));
+    c = mix(c, mossColour, clamp(mossAmount.mul(0.35), 0, 0.3));   // a dry land: little moss
     // lichen speckle and dark weather on the tops
     c = mix(c, c.mul(0.62), up.mul(smoothstep(0.4, 0.7, mid)).mul(select(deck, float(0), float(0.7))));
 

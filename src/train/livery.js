@@ -15,7 +15,8 @@ export const lampBucket = () => new Bucket(LAMP_LAYOUT);
 const s = (color, rough, metal = 0, clear = 0) => ({ color, surf: [rough, metal, 0, clear] });
 
 export const PAINT = {
-  green: s([0.005, 0.036, 0.0155], 0.37, 0, 0.62),     // Brunswick green
+  green: s([0.0105, 0.0105, 0.0115], 0.36, 0, 0.66),   // TCDD black (the slot keeps its old name)
+  wheelRed: s([0.21, 0.013, 0.009], 0.58, 0, 0.12),   // TCDD red wheel centres, dulled by oil and dust
   black: s([0.0095, 0.0095, 0.0102], 0.42, 0, 0.3),
   satin: s([0.0085, 0.0086, 0.0092], 0.52, 0, 0.2),     // smokebox
   matte: s([0.0045, 0.0045, 0.0048], 0.82),

@@ -272,6 +272,8 @@ export function createAtmosphere({ renderer, scene, textures }) {
     directionFrom,
     refreshEnvironment,
     /** Once per frame, before rendering: the far ridges move with the camera. */
+    /** The far skyline takes on the country round the camera. */
+    setRegion(ridge, dt) { ridges.setRegion(ridge, dt); },
     follow(cameraTrue, camera, bufferHeight) {
       ridges.follow(cameraTrue);
       skyPixel.value = (Math.tan((camera.fov * Math.PI) / 360) * 2) / Math.max(1, bufferHeight);

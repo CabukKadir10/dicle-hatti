@@ -198,7 +198,7 @@ export function buildTender(textures) {
 
   const wheel = (() => {
     const b = paintBucket();
-    for (const side of [1, -1]) spokedWheel(b, { R: TENDER_WHEEL_RADIUS, side, spokes: 11, seg: 40 });
+    for (const side of [1, -1]) spokedWheel(b, { R: TENDER_WHEEL_RADIUS, side, spokes: 11, seg: 40, paint: PAINT.wheelRed });
     axle(b);
     return b.build();
   })();

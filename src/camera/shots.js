@@ -53,7 +53,7 @@ export function createShots({ world, consist }) {
   // nearest, on a third, and the coaches running back into the country behind it.
   const CHASE_ANCHOR = 5;                    // metres behind the front buffer: the point held on the third
   const drone = {
-    id: 'drone', label: 'Drone chase', minTime: 7, maxTime: 10,
+    id: 'drone', label: 'Drone takibi', minTime: 7, maxTime: 10,
     fits: (c) => !inTunnelBetween(c.sFront - 90, c.sFront + c.speed * 10 + 45),
     place(c) {
       for (let s = c.sFront + 260; s < c.sFront + 6000; s += 70) if (drone.fits({ sFront: s, speed: c.speed })) return s;
@@ -213,7 +213,7 @@ export function createShots({ world, consist }) {
   }
 
   const trackside = {
-    id: 'trackside', label: 'Beside the rails', minTime: 7.2, maxTime: 9,
+    id: 'trackside', label: 'Ray kenarı', minTime: 7.2, maxTime: 9,
     lead: (speed) => Math.max(9, speed) * 3.0 + 8,
     /** Where the camera will stand for a train whose front is at sFront now. */
     spotFor: (sFront, speed) => besidePole(sFront + trackside.lead(speed)),
@@ -289,7 +289,7 @@ export function createShots({ world, consist }) {
   }
 
   const bridge = {
-    id: 'bridge', label: 'Viaduct', minTime: 7.5, maxTime: 10,
+    id: 'bridge', label: 'Köprü', minTime: 7.5, maxTime: 10,
     fits: (c) => !!viaductNear(c.sFront),
     entry: (s0) => s0 + 120,
     place(c) {
@@ -372,7 +372,7 @@ export function createShots({ world, consist }) {
 
   // ---------------------------------------------------------------- window seat
   const interior = {
-    id: 'interior', label: 'Window seat', minTime: 6.5, maxTime: 9.5,
+    id: 'interior', label: 'Cam kenarı', minTime: 6.5, maxTime: 9.5,
     fits: (c) => !inTunnelBetween(c.sFront - 110, c.sFront + c.speed * 8 - 20),
     place(c) {
       for (let s = c.sFront + 260; s < c.sFront + 6000; s += 70) if (interior.fits({ sFront: s, speed: c.speed })) return s;
@@ -493,7 +493,7 @@ export function createShots({ world, consist }) {
   }
 
   const tunnel = {
-    id: 'tunnel', label: 'Out of the tunnel', minTime: 8.2, maxTime: 9.6,
+    id: 'tunnel', label: 'Tünelden çıkış', minTime: 8.2, maxTime: 9.6,
     fits(c) {
       const hit = tunnelExitNear(c.sFront);
       if (!hit || c.speed < 3) return false;
@@ -626,7 +626,7 @@ export function createShots({ world, consist }) {
 
   // ---------------------------------------------------------------- free inspection (tools only, no key)
   const inspect = {
-    id: 'inspect', label: 'Inspect', minTime: 1e9, maxTime: 1e9,
+    id: 'inspect', label: 'İnceleme', minTime: 1e9, maxTime: 1e9,
     fits: () => true,
     place: (c) => c.sFront,
     create(c, rng, opts = {}) {
